@@ -88,7 +88,7 @@ function cls(st){return st===1||st===201?"":(st===3||st===8||st===9?"warn":"bad"
 async function carregar(){
   $("quando").textContent="Atualizando…";
   try{
-    const [pn,al]=await Promise.all([poll(cod+"-painel"),poll(cod)]);
+    const [pn,al]=await Promise.all([poll(cod+"-painel"),poll(cod+"-hist")]);
     const ult=pn[pn.length-1];
     if(ult){
       const d=JSON.parse(ult.message);const c=d.c||[];
