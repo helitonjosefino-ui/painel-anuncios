@@ -49,6 +49,9 @@ input{width:100%;font:16px Inter,system-ui;min-height:48px;border-radius:12px;bo
 .notif{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 16px;display:flex;gap:12px;align-items:center}
 .notif p{margin:0;flex:1;font-size:14px}
 .notif.on{border-color:#2fd27a55}
+.grp{margin:0 0 12px}.grp h3{font-size:13px;font-weight:600;margin:14px 4px 6px;display:flex;justify-content:space-between;color:var(--ink)}.grp h3 span{color:var(--mute);font-weight:400}
+.gs{display:block;font-size:12px;color:var(--mute);text-align:right;margin-top:3px}
+.lim{font-size:11px;font-weight:600;color:var(--warn)}
 </style>
 </head>
 <body>
@@ -66,14 +69,15 @@ input{width:100%;font:16px Inter,system-ui;min-height:48px;border-radius:12px;bo
 <div class="kpis">
 <div class="kpi ok"><b id="kOk">–</b><span>Ativas</span></div>
 <div class="kpi bad"><b id="kBad">–</b><span>Com problema</span></div>
-<div class="kpi"><b id="kTot">–</b><span>Total</span></div>
+<div class="kpi"><b id="kGasto" style="font-size:clamp(18px,6vw,26px)">–</b><span>Gasto hoje</span></div>
 </div>
 <div class="bar"><i id="barOk" style="width:0"></i></div>
-<h2>Contas</h2>
-<div class="list" id="contas"><div class="empty">Carregando…</div></div>
+<h2 id="hCont">Contas</h2>
+<input id="busca" type="search" placeholder="Buscar conta ou BM" autocomplete="off" style="margin:0 0 10px">
+<div id="contas"><div class="empty">Carregando…</div></div>
 <h2>Últimos alertas (12h)</h2>
 <div class="list" id="alertas"><div class="empty">Carregando…</div></div>
-<div class="foot"><span>Atualiza sozinho a cada hora</span><button id="sair">Trocar código</button></div>
+<div class="foot"><span id="rod">Atualiza sozinho a cada hora</span><button id="sair">Trocar código</button></div>
 </main>
 </div>
 <script>
@@ -84,6 +88,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let cod=null;try{cod=localStorage.getItem("topico")}catch(e){}
 async function poll(t){const r=await fetch("https://ntfy.sh/"+encodeURIComponent(t)+"/json?poll=1&since=12h");if(!r.ok)throw new Error(r.status);const tx=await r.text();return tx.split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==="message")}
+let DADOS=null;
+function moeda(v,c){try{return new Intl.NumberFormat("pt-BR",{style:"currency",currency:c||"BRL",maximumFractionDigits:0}).format(v)}catch(e){return "R$ "+Math.round(v)}}
+function render(){
+  if(!DADOS)return;const q=($("busca").value||"").trim().toLowerCase();
+  const c=(DADOS.c||[]).filter(x=>!q||String(x[0]).toLowerCase().includes(q)||String(x[5]||"").toLowerCase().includes(q)||String(x[1]).includes(q));
+  const g={};c.forEach(x=>{const b=x[5]||"Conta pessoal";(g[b]=g[b]||[]).push(x)});
+  const nomes=Object.keys(g).sort((a,b)=>{const pa=g[a].some(x=>cls(x[2])),pb=g[b].some(x=>cls(x[2]));return pa===pb?a.localeCompare(b):(pa?-1:1)});
+  $("contas").innerHTML=nomes.length?nomes.map(b=>{const l=g[b];const gt=l.reduce((a,x)=>a+(+x[4]||0),0);
+    return `<div class="grp"><h3>${esc(b)}<span>${l.length} contas · ${esc(moeda(gt,l[0][6]))}</span></h3><div class="list">`+l.map(x=>{const k=cls(x[2]);const m=k&&MO[x[3]]?" · "+MO[x[3]]:"";const lim=x[7]?`<span class="lim"> · ${x[7]>=100?"limite atingido":"90% do limite"}</span>`:"";
+      return `<div class="row"><span class="dot ${k}"></span><div class="nm"><b>${esc(x[0])}</b><small>${esc(x[1])}${esc(m)}</small>${lim}</div><div><span class="tag ${k}">${esc(ST[x[2]]||x[2])}</span><span class="gs">hoje ${esc(moeda(+x[4]||0,x[6]))}</span></div></div>`}).join("")+`</div></div>`}).join(""):'<div class="list"><div class="empty">Nenhuma conta encontrada.</div></div>';
+}
 function cls(st){return st===1||st===201?"":(st===3||st===8||st===9?"warn":"bad")}
 async function carregar(){
   $("quando").textContent="Atualizando…";
@@ -91,12 +106,16 @@ async function carregar(){
     const [pn,al]=await Promise.all([poll(cod+"-painel"),poll(cod+"-hist")]);
     const ult=pn[pn.length-1];
     if(ult){
-      const d=JSON.parse(ult.message);const c=d.c||[];
+      const d=JSON.parse(ult.message);DADOS=d;const c=d.c||[];
       const ok=c.filter(x=>x[2]===1||x[2]===201).length;
-      $("kOk").textContent=ok;$("kBad").textContent=c.length-ok;$("kTot").textContent=c.length;
+      $("kOk").textContent=ok;$("kBad").textContent=c.length-ok;
+      const tot=c.reduce((a,x)=>a+(+x[4]||0),0);
+      $("kGasto").textContent=moeda(tot,(c[0]&&c[0][6])||"BRL");
       $("barOk").style.width=(c.length?Math.round(ok/c.length*100):0)+"%";
       $("quando").textContent="Última verificação: "+d.t;
-      $("contas").innerHTML=c.map(x=>{const k=cls(x[2]);const m=k&&MO[x[3]]?" · "+MO[x[3]]:"";return `<div class="row"><span class="dot ${k}"></span><div class="nm"><b>${esc(x[0])}</b><small>${esc(x[1])}${esc(m)}</small></div><span class="tag ${k}">${esc(ST[x[2]]||x[2])}</span></div>`}).join("");
+      $("hCont").textContent="Contas ("+c.length+")";
+      $("rod").textContent=d.exp!=null?("Acesso à Meta vence em "+d.exp+" dias"):"Atualiza sozinho a cada hora";
+      render();
     }else{
       $("quando").textContent="Sem dados nas últimas 12h";
       $("contas").innerHTML='<div class="empty">Ainda sem dados. A próxima verificação chega em até 1 hora.</div>';
@@ -111,6 +130,7 @@ $("f").addEventListener("submit",async ev=>{ev.preventDefault();const v=$("cod")
   cod=v;const r=await poll(v+"-painel").catch(()=>null);
   if(r===null){$("err").textContent="Não consegui conectar. Tente de novo.";return}
   try{localStorage.setItem("topico",v)}catch(e){}abrir();});
+$("busca").addEventListener("input",render);
 $("cod").addEventListener("input",()=>$("err").textContent="");
 $("ref").addEventListener("click",()=>{if(cod)carregar()});
 $("sair").addEventListener("click",()=>{try{localStorage.removeItem("topico")}catch(e){}cod=null;$("app").hidden=true;$("setup").hidden=false;$("quando").textContent=""});
