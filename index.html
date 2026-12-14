@@ -52,6 +52,7 @@ input{width:100%;font:16px Inter,system-ui;min-height:48px;border-radius:12px;bo
 .grp{margin:0 0 12px}.grp h3{font-size:13px;font-weight:600;margin:14px 4px 6px;display:flex;justify-content:space-between;color:var(--ink)}.grp h3 span{color:var(--mute);font-weight:400}
 .gs{display:block;font-size:12px;color:var(--mute);text-align:right;margin-top:3px}
 .lim{font-size:11px;font-weight:600;color:var(--warn)}
+.pi{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi .bad{color:var(--bad);font-weight:600}.pi .warn{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -73,7 +74,7 @@ input{width:100%;font:16px Inter,system-ui;min-height:48px;border-radius:12px;bo
 </div>
 <div class="bar"><i id="barOk" style="width:0"></i></div>
 <h2 id="hCont">Contas</h2>
-<input id="busca" type="search" placeholder="Buscar conta ou BM" autocomplete="off" style="margin:0 0 10px">
+<input id="busca" type="search" placeholder="Buscar conta, BM, página ou Instagram" autocomplete="off" style="margin:0 0 10px">
 <div id="contas"><div class="empty">Carregando…</div></div>
 <h2>Últimos alertas (12h)</h2>
 <div class="list" id="alertas"><div class="empty">Carregando…</div></div>
@@ -92,13 +93,14 @@ let DADOS=null;
 function moeda(v,c){try{return new Intl.NumberFormat("pt-BR",{style:"currency",currency:c||"BRL",maximumFractionDigits:0}).format(v)}catch(e){return "R$ "+Math.round(v)}}
 function render(){
   if(!DADOS)return;const q=($("busca").value||"").trim().toLowerCase();
-  const c=(DADOS.c||[]).filter(x=>!q||String(x[0]).toLowerCase().includes(q)||String(x[5]||"").toLowerCase().includes(q)||String(x[1]).includes(q));
+  const c=(DADOS.c||[]).filter(x=>!q||String(x[0]).toLowerCase().includes(q)||String(x[5]||"").toLowerCase().includes(q)||String(x[1]).includes(q)||String(x[8]||"").toLowerCase().includes(q)||String(x[10]||"").toLowerCase().includes(q));
   const g={};c.forEach(x=>{const b=x[5]||"Conta pessoal";(g[b]=g[b]||[]).push(x)});
   const nomes=Object.keys(g).sort((a,b)=>{const pa=g[a].some(x=>cls(x[2])),pb=g[b].some(x=>cls(x[2]));return pa===pb?a.localeCompare(b):(pa?-1:1)});
   $("contas").innerHTML=nomes.length?nomes.map(b=>{const l=g[b];const gt=l.reduce((a,x)=>a+(+x[4]||0),0);
-    return `<div class="grp"><h3>${esc(b)}<span>${l.length} contas · ${esc(moeda(gt,l[0][6]))}</span></h3><div class="list">`+l.map(x=>{const k=cls(x[2]);const m=k&&MO[x[3]]?" · "+MO[x[3]]:"";const lim=x[7]?`<span class="lim"> · ${x[7]>=100?"limite atingido":"90% do limite"}</span>`:"";
-      return `<div class="row"><span class="dot ${k}"></span><div class="nm"><b>${esc(x[0])}</b><small>${esc(x[1])}${esc(m)}</small>${lim}</div><div><span class="tag ${k}">${esc(ST[x[2]]||x[2])}</span><span class="gs">hoje ${esc(moeda(+x[4]||0,x[6]))}</span></div></div>`}).join("")+`</div></div>`}).join(""):'<div class="list"><div class="empty">Nenhuma conta encontrada.</div></div>';
+    return `<div class="grp"><h3>${esc(b)}<span>${l.length} contas · ${esc(moeda(gt,l[0][6]))}</span></h3><div class="list">`+l.map(x=>{const k=cls(x[2]);const m=k&&MO[x[3]]?" · "+MO[x[3]]:"";const pis=pinfo(x);const lim=x[7]?`<span class="lim"> · ${x[7]>=100?"limite atingido":"90% do limite"}</span>`:"";
+      return `<div class="row"><span class="dot ${k}"></span><div class="nm"><b>${esc(x[0])}</b><small>${esc(x[1])}${esc(m)}</small>${lim}${pis}</div><div><span class="tag ${k}">${esc(ST[x[2]]||x[2])}</span><span class="gs">hoje ${esc(moeda(+x[4]||0,x[6]))}</span></div></div>`}).join("")+`</div></div>`}).join(""):'<div class="list"><div class="empty">Nenhuma conta encontrada.</div></div>';
 }
+function pinfo(x){const it=[];const f=(n,s,ic)=>{if(!n)return;const k=s==="fora"?"bad":(s==="erro"?"warn":"");const st=s==="fora"?" (fora do ar)":(s==="erro"?" (sem acesso)":"");it.push(`<span class="${k}">${ic} ${esc(n)}${st}</span>`)};f(x[8],x[9],"📄");f(x[10],x[11],"📷");return it.length?`<span class="pi">${it.join(" · ")}</span>`:""}
 function cls(st){return st===1||st===201?"":(st===3||st===8||st===9?"warn":"bad")}
 async function carregar(){
   $("quando").textContent="Atualizando…";
