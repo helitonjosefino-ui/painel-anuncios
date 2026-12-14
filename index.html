@@ -100,7 +100,7 @@ function render(){
     return `<div class="grp"><h3>${esc(b)}<span>${l.length} contas · ${esc(moeda(gt,l[0][6]))}</span></h3><div class="list">`+l.map(x=>{const k=cls(x[2]);const m=k&&MO[x[3]]?" · "+MO[x[3]]:"";const pis=pinfo(x);const lim=x[7]?`<span class="lim"> · ${x[7]>=100?"limite atingido":"90% do limite"}</span>`:"";
       return `<div class="row"><span class="dot ${k}"></span><div class="nm"><b>${esc(x[0])}</b><small>${esc(x[1])}${esc(m)}</small>${lim}${pis}</div><div><span class="tag ${k}">${esc(ST[x[2]]||x[2])}</span><span class="gs">hoje ${esc(moeda(+x[4]||0,x[6]))}</span></div></div>`}).join("")+`</div></div>`}).join(""):'<div class="list"><div class="empty">Nenhuma conta encontrada.</div></div>';
 }
-function pinfo(x){const it=[];const f=(n,s,ic)=>{if(!n)return;const k=s==="fora"?"bad":(s==="erro"?"warn":"");const st=s==="fora"?" (fora do ar)":(s==="erro"?" (sem acesso)":"");it.push(`<span class="${k}">${ic} ${esc(n)}${st}</span>`)};f(x[8],x[9],"📄");f(x[10],x[11],"📷");return it.length?`<span class="pi">${it.join(" · ")}</span>`:""}
+function pinfo(x){const it=[];const f=(n,s,ic)=>{if(!n)return;const k=s==="fora"?"bad":"";const st=s==="fora"?" (fora do ar)":"";it.push(`<span class="${k}">${ic} ${esc(n)}${st}</span>`)};f(x[8],x[9],"📄");f(x[10],x[11],"📷");return it.length?`<span class="pi">${it.join(" · ")}</span>`:""}
 function cls(st){return st===1||st===201?"":(st===3||st===8||st===9?"warn":"bad")}
 async function carregar(){
   $("quando").textContent="Atualizando…";
